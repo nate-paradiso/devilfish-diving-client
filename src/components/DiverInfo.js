@@ -867,13 +867,13 @@ const DiverInfo = ({ selectedDate, setIsSubmitted, eventTitle }) => {
           <div>
             <div className="  flex justify-center flex-col  md:flex-row md:justify-evenly ">
               <div>
-                <div className="flex-col flex ">
+                <div className="flex flex-col min-w-0">
                   <label htmlFor="divingDate" className="mt-2 flex flex-row">
                     Diving Date: <span className="text-red-500">*</span>
                   </label>
                   <input
                     id="divingDate"
-                    className="border-solid p-2 font-bold border-2 border-darkBlue  md:w-64  w-full h-[46px]  "
+                    className="appearance-none [-webkit-appearance:none] bg-white border-solid p-2 font-bold border-2 border-darkBlue md:w-64 w-full min-w-0 max-w-full h-[46px] leading-[46px] text-left"
                     type="date"
                     name="divingDate"
                     value={formatDateForHTMLInput(formData.divingDate)}
@@ -968,13 +968,13 @@ const DiverInfo = ({ selectedDate, setIsSubmitted, eventTitle }) => {
                     )}
                   </div>
                 </div>
-                <div className="flex-col flex">
+                <div className="flex flex-col min-w-0">
                   <label htmlFor="birthday" className="mt-2 flex flex-row">
                     Birthday: <span className="text-red-500">*</span>
                   </label>
                   <input
                     id="birthday"
-                    className="border-solid p-2  border-2 border-darkBlue  md:w-64  w-full h-[46px] "
+                    className="appearance-none [-webkit-appearance:none] bg-white border-solid p-2 font-bold border-2 border-darkBlue md:w-64 w-full min-w-0 max-w-full h-[46px] leading-[46px] text-left"
                     type="date"
                     name="birthday"
                     value={formData.birthday}
@@ -1034,13 +1034,13 @@ const DiverInfo = ({ selectedDate, setIsSubmitted, eventTitle }) => {
                 </div>
               </div>
               <div>
-                <div className="flex-col flex">
+                <div className="flex flex-col min-w-0">
                   <label htmlFor="lastDive" className="mt-2 flex flex-row">
                     Date of Last Dive: <span className="text-red-500">*</span>
                   </label>
                   <input
                     id="lastDive"
-                    className="border-solid p-2  border-2 border-darkBlue  md:w-64  w-full h-[46px] "
+                    className="appearance-none [-webkit-appearance:none] bg-white border-solid p-2 font-bold border-2 border-darkBlue md:w-64 w-full min-w-0 max-w-full h-[46px] leading-[46px] text-left"
                     type="date"
                     name="lastDive"
                     value={formData.lastDive}
@@ -1262,13 +1262,13 @@ const DiverInfo = ({ selectedDate, setIsSubmitted, eventTitle }) => {
                   </div>
                 </div>
               </div>
-              <div className="flex-col flex">
+              <div className="flex flex-col min-w-0">
                 <label htmlFor="electronicSignatureDate" className="mt-2 flex flex-row">
                   Today&rsquo;s Signature Date: <span className="text-red-500">*</span>
                 </label>
                 <input
                   id="electronicSignatureDate"
-                  className="border-solid p-2  border-2 border-darkBlue  md:w-64  w-full h-[46px]  "
+                  className="appearance-none [-webkit-appearance:none] bg-white border-solid p-2 font-bold border-2 border-darkBlue md:w-64 w-full min-w-0 max-w-full h-[46px] leading-[46px] text-left"
                   type="date"
                   name="electronicSignatureDate"
                   value={formData.electronicSignatureDate}
