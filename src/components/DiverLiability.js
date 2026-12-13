@@ -547,7 +547,7 @@ const DiverLiability = () => {
           <div className="contact__success text-center">
             <h1 className="text-xl font-bold">Thank you!</h1>
             <br />
-            We will see you at the Boat Ramp at <span className="font-bold">7:30 AM </span>
+            See you at the Boat Launch!
           </div>
         ) : (
           <>
@@ -654,13 +654,14 @@ const DiverLiability = () => {
                     )}
                   </div>
                 </div>
-                <div className="flex-col flex">
+                <div className="flex flex-col min-w-0">
+                  {" "}
                   <label htmlFor="birthday" className="mt-2 flex flex-row">
                     Birthday: <span className="text-red-500">*</span>
                   </label>
                   <input
                     id="birthday"
-                    className="border-solid p-2  border-2 border-darkBlue  md:w-64  w-full h-[46px] "
+                    className="appearance-none [-webkit-appearance:none] bg-white border-solid p-2 font-bold border-2 border-darkBlue md:w-64 w-full min-w-0 max-w-full h-[46px] leading-[46px] text-left"
                     type="date"
                     name="birthday"
                     value={formData.birthday}
@@ -720,13 +721,14 @@ const DiverLiability = () => {
                 </div>
               </div>
               <div>
-                <div className="flex-col flex">
+                <div className="flex flex-col min-w-0">
+                  {" "}
                   <label htmlFor="lastDive" className="mt-2 flex flex-row">
                     Date of Last Dive: <span className="text-red-500">*</span>
                   </label>
                   <input
                     id="lastDive"
-                    className="border-solid p-2  border-2 border-darkBlue  md:w-64  w-full h-[46px] "
+                    className="appearance-none [-webkit-appearance:none] bg-white border-solid p-2 font-bold border-2 border-darkBlue md:w-64 w-full min-w-0 max-w-full h-[46px] leading-[46px] text-left"
                     type="date"
                     name="lastDive"
                     value={formData.lastDive}
@@ -949,13 +951,14 @@ const DiverLiability = () => {
                   </div>
                 </div>
               </div>
-              <div className="flex-col flex">
+              <div className="flex flex-col min-w-0">
+                {" "}
                 <label htmlFor="electronicSignatureDate" className="mt-2 flex flex-row">
                   Today&rsquo;s Signature Date: <span className="text-red-500">*</span>
                 </label>
                 <input
                   id="electronicSignatureDate"
-                  className="border-solid p-2  border-2 border-darkBlue  md:w-64  w-full h-[46px]  "
+                  className="appearance-none [-webkit-appearance:none] bg-white border-solid p-2 font-bold border-2 border-darkBlue md:w-64 w-full min-w-0 max-w-full h-[46px] leading-[46px] text-left"
                   type="date"
                   name="electronicSignatureDate"
                   value={formData.electronicSignatureDate}

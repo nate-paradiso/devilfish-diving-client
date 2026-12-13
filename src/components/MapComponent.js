@@ -12,12 +12,12 @@ import {
   ScaleControl,
   Polyline,
   ZoomControl,
+  useMap,
 } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 // Default Leaflet marker fix (since React-Leaflet doesn't auto-load icons)
 import iconUrl from "leaflet/dist/images/marker-icon.png";
 import iconShadow from "leaflet/dist/images/marker-shadow.png";
-import { useMap } from "react-leaflet";
 import RotatedMarker from "./RotatedMarker";
 // import "~react-leaflet-markercluster/dist/styles.min.css";
 // import Script from "next/script";
@@ -37,23 +37,30 @@ import BlakeIsland from "./BlakeIsland";
 
 const { BaseLayer } = LayersControl;
 
-// New component to handle map invalidation on fullscreen change
-const MapFullscreenHandler = () => {
+// Handles map invalidation on both native fullscreen and iOS pseudo-fullscreen
+const MapFullscreenHandler = ({ isPseudoFullscreen }) => {
   const map = useMap();
+
   useEffect(() => {
     const handleFullscreenChange = () => {
-      // Invalidate the map size to ensure it renders correctly after a fullscreen toggle
       map.invalidateSize();
     };
+
     document.addEventListener("fullscreenchange", handleFullscreenChange);
+    const timer = setTimeout(() => {
+      map.invalidateSize();
+    }, 100);
+
     return () => {
       document.removeEventListener("fullscreenchange", handleFullscreenChange);
+      clearTimeout(timer);
     };
-  }, [map]);
+  }, [map, isPseudoFullscreen]);
+
   return null;
 };
 
-const RecenterButton = ({ position, zoom }) => {
+const RecenterButton = ({ position }) => {
   const map = useMap();
   const recenter = () => {
     if (position) {
@@ -72,18 +79,18 @@ const RecenterButton = ({ position, zoom }) => {
         xmlns="http://www.w3.org/2000/svg"
         fill="none"
         viewBox="0 0 24 24"
-        stroke-width="1.5"
+        strokeWidth="1.5"
         stroke="currentColor"
-        class="w-6 h-6"
+        className="w-6 h-6"
       >
         <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
+          strokeLinecap="round"
+          strokeLinejoin="round"
           d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
         />
         <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
+          strokeLinecap="round"
+          strokeLinejoin="round"
           d="M19.5 10.5c0 3.86-1.73 7.54-5 9.87-1.35 1-3.26 1-4.62 0-3.27-2.33-5-6.01-5-9.87a7.5 7.5 0 0 1 15 0Z"
         />
       </svg>{" "}
@@ -91,7 +98,7 @@ const RecenterButton = ({ position, zoom }) => {
   );
 };
 
-// NEW: Component to center the map on the first fix
+// Component to center the map on the first fix
 const RecenterOnFirstFix = ({ position, recenterOnFirstFix }) => {
   const map = useMap();
   useEffect(() => {
@@ -103,7 +110,7 @@ const RecenterOnFirstFix = ({ position, recenterOnFirstFix }) => {
   return null;
 };
 
-// NEW: Component to center the map on location only when the button is active
+// Component to center the map on location only when the button is active
 const FollowLocation = ({ position, tracking, isFollowing }) => {
   const map = useMap();
   useEffect(() => {
@@ -131,6 +138,7 @@ const MapComponent = () => {
   const [isFollowing, setIsFollowing] = useState(false);
   const [polylineDistance, setPolylineDistance] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isPseudoFullscreen, setIsPseudoFullscreen] = useState(false);
 
   // Function to calculate distance between two coordinates using Haversine formula
   const calculateDistance = (lat1, lon1, lat2, lon2) => {
@@ -149,7 +157,7 @@ const MapComponent = () => {
     return d;
   };
 
-  // NEW: UseEffect to calculate the total polyline distance whenever trackHistory changes
+  // Calculate total polyline distance whenever trackHistory changes
   useEffect(() => {
     let totalDistance = 0;
     if (trackHistory.length > 1) {
@@ -163,18 +171,31 @@ const MapComponent = () => {
     setPolylineDistance(totalDistance * 0.000621371);
   }, [trackHistory]);
 
-  // / NEW: useEffect to listen for fullscreen changes
+  // Listen for native fullscreen changes and sync with pseudo-fullscreen state
   useEffect(() => {
     const handleFullscreenChange = () => {
-      setIsFullscreen(!!document.fullscreenElement);
+      setIsFullscreen(Boolean(document.fullscreenElement) || isPseudoFullscreen);
     };
 
+    handleFullscreenChange();
     document.addEventListener("fullscreenchange", handleFullscreenChange);
 
     return () => {
       document.removeEventListener("fullscreenchange", handleFullscreenChange);
     };
-  }, []);
+  }, [isPseudoFullscreen]);
+
+  // Prevent background page scrolling while in pseudo-fullscreen on iOS
+  useEffect(() => {
+    if (!isPseudoFullscreen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isPseudoFullscreen]);
 
   // Bathymetry images
   const loadPNGImages = () => {
@@ -269,7 +290,6 @@ const MapComponent = () => {
         ],
         opacity: 0.8,
       },
-
       {
         name: "Unknown Wreck",
         url: "/images/tiles/unknown-wreck.png",
@@ -342,14 +362,13 @@ const MapComponent = () => {
         ],
         opacity: 0.8,
       },
-      // Add more PNG images as needed
     ];
     return pngImages.map((image, index) => (
       <ImageOverlay key={index} url={image.url} bounds={image.bounds} opacity={image.opacity} />
     ));
   };
 
-  //dive site pins
+  // Dive site pins
   const markers = [
     { name: "China Wall", position: [47.5941, -122.4823] },
     { name: "Blakely Rock - Shangri-La", position: [47.5947, -122.477] },
@@ -419,13 +438,11 @@ const MapComponent = () => {
     { name: "Wildcat", position: [47.61281385, -122.25561133] },
     { name: "Wooden Scow #2", position: [47.64522686, -122.27349751] },
     { name: "YMS-118;124;311", position: [47.66785715, -122.24131321] },
-
-    // Add more pins as needed
   ];
 
   const customIcon = new Icon({ iconUrl: "/images/diving.png", iconSize: [20, 20] });
 
-  // Define your second custom icon
+  // Second custom icon for boat launches
   const customIcon2 = new Icon({ iconUrl: "/images/boat-launch.svg", iconSize: [37, 50] });
 
   // Nav Icon
@@ -441,9 +458,8 @@ const MapComponent = () => {
 
   // Function to handle click on link in popup
   const handlePopupLinkClick = componentName => {
-    // Set the selected component based on the link clicked
     setSelectedComponent(componentName);
-    componentRef.current.scrollIntoView({ behavior: "smooth" });
+    componentRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
   const MapEvents = () => {
@@ -455,6 +471,7 @@ const MapComponent = () => {
 
     return null;
   };
+
   const DefaultIcon = L.icon({
     iconUrl,
     shadowUrl: iconShadow,
@@ -463,25 +480,19 @@ const MapComponent = () => {
   });
   L.Marker.prototype.options.icon = DefaultIcon;
 
-  // Function to follow user
-
+  // Function to track and follow user location
   useEffect(() => {
     if (tracking) {
       if (navigator.geolocation) {
-        // Start watching the position
         const id = navigator.geolocation.watchPosition(
           pos => {
-            // Get all the data from the position object
             const { latitude, longitude, heading, accuracy, speed } = pos.coords;
             const newPosition = [latitude, longitude];
 
-            // All state updates must happen inside this callback function
             setPosition(newPosition);
             setHeading(heading || 0);
             setAccuracy(accuracy);
             setSpeed(speed);
-
-            // This is the correct place to update the track history
             setTrackHistory(prevHistory => [...prevHistory, newPosition]);
           },
           err => {
@@ -490,36 +501,29 @@ const MapComponent = () => {
           },
           { enableHighAccuracy: true },
         );
-        // Store the ID in a ref
         watchIdRef.current = id;
       } else {
         alert("Geolocation not supported by your browser.");
         setTracking(false);
       }
     } else {
-      // Clean up the watcher when tracking is turned off
       if (watchIdRef.current) {
         navigator.geolocation.clearWatch(watchIdRef.current);
         watchIdRef.current = null;
         setPosition(null);
-        // Clear the history when tracking stops
-
         setIsFollowing(false);
       }
     }
 
-    // Cleanup function for useEffect
     return () => {
       if (watchIdRef.current) {
         navigator.geolocation.clearWatch(watchIdRef.current);
       }
     };
-  }, [tracking]); // The effect runs whenever the 'tracking' state changes
+  }, [tracking]);
 
-  // The toggle function just flips the state
   const toggleTracking = () => {
     setTracking(prevTracking => {
-      // Set the flag to true if we are about to start tracking
       recenterOnFirstFix.current = !prevTracking;
       return !prevTracking;
     });
@@ -528,18 +532,41 @@ const MapComponent = () => {
   const toggleFollowing = () => {
     setIsFollowing(prev => !prev);
   };
-  // Function to toggle full-screen mode
-  const toggleFullscreen = () => {
+
+  // Toggles native fullscreen when available, falling back to CSS pseudo-fullscreen on iOS
+  const toggleFullscreen = async () => {
+    const container = mapContainerRef.current;
+
     if (document.fullscreenElement) {
-      document.exitFullscreen();
-    } else if (mapContainerRef.current) {
-      mapContainerRef.current.requestFullscreen();
+      try {
+        await document.exitFullscreen();
+      } catch {
+        // Ignore if not in native fullscreen
+      }
+      setIsPseudoFullscreen(false);
+      return;
     }
+
+    if (isPseudoFullscreen) {
+      setIsPseudoFullscreen(false);
+      return;
+    }
+
+    if (container && typeof container.requestFullscreen === "function") {
+      try {
+        await container.requestFullscreen();
+        return;
+      } catch {
+        // iOS WebKit rejects requestFullscreen() on non-video elements -> fall back
+      }
+    }
+
+    setIsPseudoFullscreen(true);
   };
 
   const clearPolyline = () => {
     setTrackHistory([]);
-    setPolylineDistance(0); // Reset distance to 0 as well
+    setPolylineDistance(0);
   };
 
   function convertToDMS(decimal, isLatitude) {
@@ -547,9 +574,8 @@ const MapComponent = () => {
     const degrees = Math.floor(absolute);
     const minutesNotTruncated = (absolute - degrees) * 60;
     const minutes = Math.floor(minutesNotTruncated);
-    const seconds = ((minutesNotTruncated - minutes) * 60).toFixed(2); // Adjust decimals if needed
+    const seconds = ((minutesNotTruncated - minutes) * 60).toFixed(2);
 
-    // Determine direction suffix (N/S for latitude, E/W for longitude)
     let direction = "";
     if (isLatitude) {
       direction = decimal >= 0 ? "N" : "S";
@@ -567,7 +593,6 @@ const MapComponent = () => {
     const minutes = Math.floor(minutesNotTruncated);
     const seconds = ((minutesNotTruncated - minutes) * 60).toFixed(2);
 
-    // Determine the correct cardinal direction letter
     let direction = "";
     if (isLatitude) {
       direction = coordinate >= 0 ? "N" : "S";
@@ -579,19 +604,19 @@ const MapComponent = () => {
   };
 
   return (
-    <div className="mb-2 flex flex-col mt-4 ">
-      <div className=" flex max-w-[1000px] justify-center items-center  m-auto flex-col text-center ">
+    <div className="mb-2 flex flex-col mt-4">
+      <div className="flex max-w-[1000px] justify-center items-center m-auto flex-col text-center">
         <h1 className="text-3xl">Dive Map</h1>
-        <p> Explore the dive sites. </p>
+        <p>Explore the dive sites.</p>
         <Image
-          className="h-auto w-[125px] md:w-[200px] p-1" // Consistent responsive sizing
+          className="h-auto w-[125px] md:w-[200px] p-1"
           src="/images/gpologo-invert.png"
           alt="Devilfish Logo"
           width={600}
           height={272}
-        />{" "}
+        />
       </div>
-      <div className="flex pb-3 max-w-[1000px] justify-center align-middle m-auto  ">
+      <div className="flex pb-3 max-w-[1000px] justify-center align-middle m-auto">
         <p className="m-4 bg-white shadow-lg rounded-md p-4 border-[1px] bg-opacity-60">
           Zoom in and click on a dive flag for more information, and use the layers button to switch
           background maps. The Nautical Chart reveals depths, while the bathymetry overlay unveils
@@ -599,22 +624,25 @@ const MapComponent = () => {
           are subject to change by the captain at any moment.
         </p>
       </div>
-      <div className="flex justify-center flex-col z-1 ">
-        {/* The new parent div with relative positioning */}
+      <div className="flex justify-center flex-col z-1">
         <div
           ref={mapContainerRef}
-          className="h-[600px] w-full md:h-[500px] shadow-md mb-2 relative"
+          className={
+            isPseudoFullscreen
+              ? "fixed inset-0 z-[9999] w-screen h-[100dvh] bg-white"
+              : "h-[600px] w-full md:h-[500px] shadow-md mb-2 relative"
+          }
         >
           <MapContainer
             className="h-full w-full"
-            center={[47.69532618372522, -122.39365052155932]}
-            zoom={10}
+            center={initialCenter}
+            zoom={initialZoom}
             zoomControl={false}
           >
             <LayersControl position="topright">
               <ScaleControl position="bottomleft" imperial={true} />
               <MapEvents />
-              <MapFullscreenHandler /> {/* Add the fullscreen handler here */}
+              <MapFullscreenHandler isPseudoFullscreen={isPseudoFullscreen} />
               <ZoomControl position="bottomright" />
               {loadPNGImages()}
               {markers.map((marker, index) => (
@@ -638,21 +666,17 @@ const MapComponent = () => {
                     >
                       {marker.name}
                     </button>
-                  </Popup>{" "}
+                  </Popup>
                 </Marker>
-              ))}{" "}
+              ))}
               {position && (
-                <>
-                  <RotatedMarker
-                    position={position}
-                    icon={arrowIcon}
-                    rotationAngle={heading || 0}
-                    rotationOrigin="center"
-                  />
-                  {/* <RecenterMap position={position} /> */}
-                </>
+                <RotatedMarker
+                  position={position}
+                  icon={arrowIcon}
+                  rotationAngle={heading || 0}
+                  rotationOrigin="center"
+                />
               )}
-              {/* This is the new Polyline component */}
               {trackHistory.length > 0 && (
                 <Polyline pathOptions={{ color: "#FFD700", weight: 4 }} positions={trackHistory} />
               )}
@@ -662,16 +686,7 @@ const MapComponent = () => {
                   attribution=""
                   maxZoom={21}
                 />
-              </BaseLayer>{" "}
-              {/* <BaseLayer name="Nautical Chart - Depth in m">
-                <TileLayer
-                  key="openseamap"
-                  url="https://tileservice.charts.noaa.gov/tiles/ecdis/{z}/{x}/{y}.png"
-                  minZoom={0}
-                  maxZoom={18}
-                  attribution=""
-                />
-              </BaseLayer> */}
+              </BaseLayer>
               <BaseLayer checked name="Open Street">
                 <TileLayer
                   attribution=""
@@ -687,9 +702,10 @@ const MapComponent = () => {
                   maxZoom={21}
                   opacity={0.9}
                 />
-              </LayersControl.Overlay>{" "}
+              </LayersControl.Overlay>
             </LayersControl>
-            {/* SIMPLE CROSS ICON FOR FOLLOW BUTTON */}
+
+            {/* FOLLOW BUTTON */}
             <button
               onClick={toggleFollowing}
               className={`absolute bottom-[240px] right-2.5 z-[1000] p-2 rounded-full shadow-lg border-[1px] border-gray-300 transition-colors ${
@@ -710,12 +726,14 @@ const MapComponent = () => {
               >
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15M4.5 12h15" />
               </svg>
-            </button>{" "}
+            </button>
+
             <RecenterButton position={position} />
             <RecenterOnFirstFix position={position} recenterOnFirstFix={recenterOnFirstFix} />
             <FollowLocation position={position} tracking={tracking} isFollowing={isFollowing} />
           </MapContainer>
-          {/* NEW: Clear Polyline Button */}
+
+          {/* Clear Polyline Button */}
           <button
             onClick={clearPolyline}
             className="absolute bottom-[50px] left-2.5 z-[1000] p-2 bg-white rounded-full shadow-lg border-[1px] border-gray-300 hover:bg-gray-100 transition-colors"
@@ -734,16 +752,16 @@ const MapComponent = () => {
                 strokeLinejoin="round"
                 d="M19 7l-.867 12.142A2 2 0 0116.035 21H7.965a2 2 0 01-1.997-1.858L5 7m5 4v6m4-6v6m1-9V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
               />
-            </svg>{" "}
+            </svg>
           </button>
-          {/* This is the new full-screen button */}
+
+          {/* Full-screen Button */}
           <button
             onClick={toggleFullscreen}
             className="absolute bottom-[140px] right-2.5 z-[1000] p-2 bg-white rounded-full shadow-lg border border-gray-300 hover:bg-gray-100 transition-colors"
             title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
           >
             {isFullscreen ? (
-              // Correct Exit Fullscreen Icon (arrows pointing inward)
               <svg
                 className="w-6 h-6 text-gray-700"
                 xmlns="http://www.w3.org/2000/svg"
@@ -757,7 +775,6 @@ const MapComponent = () => {
                 />
               </svg>
             ) : (
-              // Correct Enter Fullscreen Icon (arrows pointing outward)
               <svg
                 className="w-6 h-6 text-gray-700"
                 xmlns="http://www.w3.org/2000/svg"
@@ -773,17 +790,19 @@ const MapComponent = () => {
                 />
               </svg>
             )}
-          </button>{" "}
-          {/* The Button */}
+          </button>
+
+          {/* Tracking Toggle Button */}
           <button
             onClick={toggleTracking}
-            className={`absolute -bottom-1 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[1000] text-white bg-opacity-90 p-3 rounded-md shadow-lg text-sm" ${
-              tracking ? " bg-red-700 hover:bg-red-600" : "bg-sky-700 hover:bg-sky-600"
+            className={`absolute -bottom-1 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[1000] text-white bg-opacity-90 p-3 rounded-md shadow-lg text-sm ${
+              tracking ? "bg-red-700 hover:bg-red-600" : "bg-sky-700 hover:bg-sky-600"
             }`}
           >
             {tracking ? "Stop Tracking" : "Start Tracking"}
           </button>
-          {/* This is the new floating information box */}
+
+          {/* Floating Position Info Box */}
           {tracking && position && (
             <div className="absolute top-[10px] left-2.5 z-[1000] bg-white bg-opacity-90 p-3 rounded-md shadow-lg text-sm">
               <p className="font-bold text-lg">Position Info</p>
@@ -819,14 +838,16 @@ const MapComponent = () => {
             </div>
           )}
         </div>
+
         <div className="">
           <div className="flex justify-center items-center gap-4 mt-1 mb-4 ml-2 mr-2">
-            {/* The Lat/Long Display Div in DMS Format */}
+            {/* Lat/Long Display Div in DMS Format */}
             <div className="text-sm flex flex-col border-[1px] bg-white bg-opacity-60 shadow-md rounded-md p-3">
               <p>{convertToDMS(coordinates.lat, true)}</p>
               <p>{convertToDMS(coordinates.lng, false)}</p>
             </div>
           </div>
+
           <div ref={componentRef}>
             {selectedComponent === "Blakely Rock - Shangri-La" && <BlakelyRock />}
             {selectedComponent === "China Wall" && <ChinaWall />}

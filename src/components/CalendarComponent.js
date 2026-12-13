@@ -388,7 +388,7 @@ const CalendarComponent = () => {
           <div className="contact__success text-center">
             <h1 className="text-xl font-bold">Thank you!</h1>
             <br />
-            We will see you at the{" "}
+            See you at the{" "}
             {/* <a
               className="text-blue-500 font-bold"
               target="blank"
@@ -396,7 +396,7 @@ const CalendarComponent = () => {
             >
               Don Armeni Boat Ramp
             </a>{" "} */}
-            Boat Ramp on{" "}
+            Boat Launch on{" "}
             <span className="font-bold ">
               {getDayName(selectedDate)} - {selectedDateStr}
             </span>
