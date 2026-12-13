@@ -553,13 +553,13 @@ const DiverLiability = () => {
           <>
             <div className="  flex justify-center flex-col  md:flex-row md:justify-evenly ">
               <div>
-                <div className="flex-col flex ">
+                <div className="flex flex-col min-w-0">
                   <label htmlFor="divingDate" className="mt-2 flex flex-row">
                     Diving Date: <span className="text-red-500">*</span>
                   </label>
                   <input
                     id="divingDate"
-                    className="border-solid p-2 font-bold border-2 border-darkBlue  md:w-64  w-full h-[46px]  "
+                    className="appearance-none [-webkit-appearance:none] bg-white border-solid p-2 font-bold border-2 border-darkBlue md:w-64 w-full min-w-0 max-w-full h-[46px] leading-[46px] text-left"
                     type="date"
                     name="divingDate"
                     value={formatDateForHTMLInput(formData.divingDate)}
