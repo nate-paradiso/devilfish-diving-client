@@ -490,9 +490,14 @@ const MapComponent = () => {
             const newPosition = [latitude, longitude];
 
             setPosition(newPosition);
-            setHeading(heading || 0);
             setAccuracy(accuracy);
             setSpeed(speed);
+
+            // Only update bearing when the browser provides a valid number (0 is valid North)
+            if (typeof heading === "number" && !Number.isNaN(heading)) {
+              setHeading(heading);
+            }
+
             setTrackHistory(prevHistory => [...prevHistory, newPosition]);
           },
           err => {
@@ -511,6 +516,7 @@ const MapComponent = () => {
         navigator.geolocation.clearWatch(watchIdRef.current);
         watchIdRef.current = null;
         setPosition(null);
+        setTrackHistory([]);
         setIsFollowing(false);
       }
     }
@@ -521,7 +527,6 @@ const MapComponent = () => {
       }
     };
   }, [tracking]);
-
   const toggleTracking = () => {
     setTracking(prevTracking => {
       recenterOnFirstFix.current = !prevTracking;
