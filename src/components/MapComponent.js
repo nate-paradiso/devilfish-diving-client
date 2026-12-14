@@ -37,6 +37,9 @@ import BlakeIsland from "./BlakeIsland";
 
 const { BaseLayer } = LayersControl;
 
+const MIN_MOVING_SPEED_MPS = 0.5; // ~1.1 mph
+const MIN_STEP_DISTANCE_METERS = 3; // Ignore tiny GPS jitter when stationary
+
 // Handles map invalidation on both native fullscreen and iOS pseudo-fullscreen
 const MapFullscreenHandler = ({ isPseudoFullscreen }) => {
   const map = useMap();
@@ -93,7 +96,7 @@ const RecenterButton = ({ position }) => {
           strokeLinejoin="round"
           d="M19.5 10.5c0 3.86-1.73 7.54-5 9.87-1.35 1-3.26 1-4.62 0-3.27-2.33-5-6.01-5-9.87a7.5 7.5 0 0 1 15 0Z"
         />
-      </svg>{" "}
+      </svg>
     </button>
   );
 };
@@ -155,6 +158,21 @@ const MapComponent = () => {
 
     const d = R * c; // in metres
     return d;
+  };
+
+  // Forward azimuth / bearing (0-360 deg) from point 1 to point 2
+  const calculateBearing = (lat1, lon1, lat2, lon2) => {
+    const toRad = deg => (deg * Math.PI) / 180;
+    const toDeg = rad => (rad * 180) / Math.PI;
+
+    const φ1 = toRad(lat1);
+    const φ2 = toRad(lat2);
+    const Δλ = toRad(lon2 - lon1);
+
+    const y = Math.sin(Δλ) * Math.cos(φ2);
+    const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
+
+    return (toDeg(Math.atan2(y, x)) + 360) % 360;
   };
 
   // Calculate total polyline distance whenever trackHistory changes
@@ -488,23 +506,44 @@ const MapComponent = () => {
           pos => {
             const { latitude, longitude, heading, accuracy, speed } = pos.coords;
             const newPosition = [latitude, longitude];
+            const hasNativeHeading = typeof heading === "number" && !Number.isNaN(heading);
+            const isMovingBySpeed =
+              typeof speed === "number" && !Number.isNaN(speed) && speed > MIN_MOVING_SPEED_MPS;
 
             setPosition(newPosition);
             setAccuracy(accuracy);
             setSpeed(speed);
 
-            // Only update bearing when the browser provides a valid number (0 is valid North)
-            if (typeof heading === "number" && !Number.isNaN(heading)) {
-              setHeading(heading);
-            }
+            setTrackHistory(prevHistory => {
+              const updatedHistory = [...prevHistory, newPosition];
+              const prevPoint = prevHistory[prevHistory.length - 1];
 
-            setTrackHistory(prevHistory => [...prevHistory, newPosition]);
+              if (hasNativeHeading && (isMovingBySpeed || speed === null)) {
+                setHeading(heading);
+              } else if (prevPoint) {
+                const movedMeters = calculateDistance(
+                  prevPoint[0],
+                  prevPoint[1],
+                  latitude,
+                  longitude,
+                );
+                if (movedMeters >= MIN_STEP_DISTANCE_METERS) {
+                  setHeading(calculateBearing(prevPoint[0], prevPoint[1], latitude, longitude));
+                } else if (!isMovingBySpeed && speed !== null) {
+                  setHeading(0);
+                }
+              } else {
+                setHeading(0);
+              }
+
+              return updatedHistory;
+            });
           },
           err => {
             console.error(err);
             setTracking(false);
           },
-          { enableHighAccuracy: true },
+          { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 },
         );
         watchIdRef.current = id;
       } else {
@@ -517,6 +556,7 @@ const MapComponent = () => {
         watchIdRef.current = null;
         setPosition(null);
         setTrackHistory([]);
+        setHeading(0);
         setIsFollowing(false);
       }
     }
@@ -527,6 +567,7 @@ const MapComponent = () => {
       }
     };
   }, [tracking]);
+
   const toggleTracking = () => {
     setTracking(prevTracking => {
       recenterOnFirstFix.current = !prevTracking;
